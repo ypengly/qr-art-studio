@@ -1,0 +1,83 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum Role { USER ADMIN }
+enum Plan { FREE PRO BUSINESS }
+enum JobStatus { PENDING RUNNING SUCCEEDED FAILED }
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String
+  role          Role      @default(USER)
+  plan          Plan      @default(FREE)
+  stripeCustomerId String? @unique
+  createdAt     DateTime  @default(now())
+  projects      Project[]
+  generations   Generation[]
+  resetTokens   PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  payload     String
+  payloadType String   @default("url")
+  style       String   @default("minimalist")
+  settings    Json
+  sourceImageUrl String?
+  resultImageUrl String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  generations Generation[]
+  @@index([userId])
+}
+
+model Generation {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  status     JobStatus @default(PENDING)
+  attempts   Int       @default(1)
+  decoded    Boolean   @default(false)
+  reliability Float?
+  aiProvider String?
+  aiCostCents Int?
+  error      String?
+  createdAt  DateTime  @default(now())
+  @@index([userId, createdAt])
+}
+
+model Template {
+  id          String  @id @default(cuid())
+  name        String
+  category    String
+  description String
+  previewUrl  String
+  style       String
+  settings    Json
+  minPlan     Plan    @default(FREE)
+  published   Boolean @default(true)
+}
+
+model SystemError {
+  id        String   @id @default(cuid())
+  scope     String
+  message   String
+  stack     String?
+  createdAt DateTime @default(now())
+}

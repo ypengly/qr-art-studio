@@ -1,0 +1,2 @@
+import Editor from "@/components/editor/Editor";
+export default function CreatePage() { return <Editor />; }
